@@ -164,7 +164,8 @@ class Summary:
         # Process grouped records and create tech entries
         for (technology, product_id, technology_type), records in grouped_records.items():
             category = self._find_category(technology_type)
-            
+            category = self._apply_layer_role(category, product_id)
+
             display_name = technology
             if product_id:
                 product = self.product_manager.get_product_by_id(product_id)
@@ -250,6 +251,27 @@ class Summary:
         
         return categorized
     
+    # Where a web server goes in the summary when LYRORD has proven it is not
+    # the origin server.
+    LAYER_ROLE_CATEGORY = {
+        "PROXY": "Load Balancer / Proxy",
+        "WAF":   "CDN / WAF",
+    }
+
+    def _apply_layer_role(self, category, product_id):
+        """
+        Move a web server that LYRORD confirmed as a front/middle layer out of
+        "Web Server" (e.g. Nginx in front of Apache -> "Load Balancer / Proxy").
+        Only plain web servers are moved; anything already in another
+        category stays where it is.
+        """
+        if category != "Web Server":
+            return category
+        target = self.LAYER_ROLE_CATEGORY.get(storage.get_layer_role(product_id))
+        if not target or target not in self.categories:
+            return category
+        return target
+
     def _find_category(self, technology_type):
         """
         Find the appropriate category for a technology type.
@@ -342,7 +364,7 @@ class Summary:
                     tech_display += f" < {tech['version_max']}"
 
                 tech_display += f" ({tech['probability']}%)"
-                
+
                 # In verbose mode, show duplicates (less specific versions) as ADDITIONS
                 is_duplicate = tech.get("is_duplicate", False)
                 if is_duplicate and self.args.verbose:
@@ -617,6 +639,7 @@ class Summary:
             "Plugin": "softwareTypePlugin",
             "Application Server": "softwareTypeAppServer",
             "Load Balancer": "softwareTypeLoadBalancer",
+            "Load Balancer / Proxy": "softwareTypeLoadBalancer",
             "CDN / WAF": "softwareTypeCDN",
             "Development Stack": "softwareTypeStack",
             "Security / Cryptography": "softwareTypeSecurity"

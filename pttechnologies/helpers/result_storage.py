@@ -68,7 +68,18 @@ class ResultStorage:
 
     def __init__(self):
         self._storage = []
+        self._layer_roles = {}   # product_id -> "PROXY" | "WAF" | "WEBSERVER" (set by LYRORD)
         self._lock = threading.Lock()
+
+    def set_layer_role(self, product_id: int, role: str) -> None:
+        """Record the confirmed position of a product in the layer stack (see LYRORD)."""
+        with self._lock:
+            self._layer_roles[product_id] = role
+
+    def get_layer_role(self, product_id: Optional[int]) -> Optional[str]:
+        """Return the confirmed layer role of a product, or None if not determined."""
+        with self._lock:
+            return self._layer_roles.get(product_id)
 
     def add_to_storage(
         self,

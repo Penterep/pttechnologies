@@ -1,0 +1,4937 @@
+{
+  "_comment": "LYRORD behavior repository -- discriminating HTTP probes for multi-layer server fingerprinting.",
+  "_methodology": "Inspired by Untangle (NDSS 2024). Each probe defines a request and the expected response signature per server type. Jaccard similarity is used to match live responses against these signatures.",
+  "_sources": {
+    "curated": "Hand-picked probes (apache_vs_iis, nginx_vs_iis, windows_vs_linux): plain method/path/extra_headers/body, exploiting documented OS/webserver differences (.ht* deny rules, Windows reserved device names, etc).",
+    "untangle": "apache_vs_nginx and all WAF/CDN/load-balancer pairs: derived from Untangle (Topcuoglu et al., NDSS 2024) published behavior_repository.out, real fuzzed request mutations replayed verbatim via _raw_mutation against 13 server technologies, filtered to the highest-Jaccard-distance discriminators per pair."
+  },
+  "apache_vs_nginx": [
+    {
+      "id": "APNG_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.625",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE / HTTP/1.1\r\nwebodf-session-revision: test\r\nHost: hostname\r\nContent-Length: 8\r\ndownload-status-unknown: te\fst\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "2.0//en",
+            "400",
+            "bad",
+            "browser",
+            "could",
+            "doctype",
+            "public"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 21:37:28 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/center",
+            "405",
+            "allowed",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:fri, 30 dec 2022 21:37:27 gmt",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APNG_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '|'.. Distance=0.600",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT /AAAAAAAAA| HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "2.0//en",
+            "400",
+            "bad",
+            "browser",
+            "could",
+            "doctype",
+            "public"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/center",
+            "405",
+            "allowed",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APNG_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.519",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "2.0//en",
+            "browser",
+            "could",
+            "doctype",
+            "not",
+            "public",
+            "sent"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APNG_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character ',' at pos 0 of <method-name>.. Distance=0.519",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": ",GET * HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "2.0//en",
+            "browser",
+            "could",
+            "doctype",
+            "not",
+            "public",
+            "sent"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APNG_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x17' at pos 60 of <request-uri>.. Distance=0.519",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u0017AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "2.0//en",
+            "browser",
+            "could",
+            "doctype",
+            "not",
+            "public",
+            "sent"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    }
+  ],
+  "apache_vs_caddy": [
+    {
+      "id": "APCA_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.860",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nwebodf-session-id: 123\r\ne-request: tes\u0000\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "body"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 21:34:08 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APCA_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.860",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nerror-formatting-html: 123\r\nDate: Sun, 06 Nov\r 2094 08:49:37 GMT\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "body"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 02:41:53 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APCA_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.860",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "MERGE / HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\ncookie-path: test\r\nstatus-platform-403: 1\u00173\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "body"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 21:10:00 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APCA_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<accept-ranges>' at pos 2 of '<required-headers>'.. Distance=0.860",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "PRI / HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nIf-Unmodified-Since: Sun, 06 Nov 2094 08:49:37 GMT\r\nAccept-Ranges: n\u0004ne\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "body"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 21:19:51 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APCA_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.860",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nlocal-content-sha1: test\r\nHost: hostname\r\nContent-Length: 8\r\nx-helpscout-event: 1\u00063\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "body"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 21:33:07 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    }
+  ],
+  "apache_vs_haproxy": [
+    {
+      "id": "APHA_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.654",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/head",
+            "/title",
+            "2.0//en",
+            "could",
+            "doctype",
+            "head",
+            "not"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:wed, 04 jan 2023 03:18:02 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "invalid",
+            "request."
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APHA_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character ',' at pos 0 of <method-name>.. Distance=0.654",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": ",GET * HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/head",
+            "/title",
+            "2.0//en",
+            "could",
+            "doctype",
+            "head",
+            "not"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:tue, 03 jan 2023 18:32:04 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "invalid",
+            "request."
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APHA_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x17' at pos 60 of <request-uri>.. Distance=0.654",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u0017AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/head",
+            "/title",
+            "2.0//en",
+            "could",
+            "doctype",
+            "head",
+            "not"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:tue, 03 jan 2023 21:06:55 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "invalid",
+            "request."
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APHA_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 26 with '\\x0b'.. Distance=0.654",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAA\u000bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/head",
+            "/title",
+            "2.0//en",
+            "could",
+            "doctype",
+            "head",
+            "not"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:wed, 04 jan 2023 15:58:14 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "invalid",
+            "request."
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APHA_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 19 with '\\x0c'.. Distance=0.654",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAAAAAAAAAA\fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/head",
+            "/title",
+            "2.0//en",
+            "could",
+            "doctype",
+            "head",
+            "not"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:tue, 03 jan 2023 07:09:09 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "invalid",
+            "request."
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        }
+      }
+    }
+  ],
+  "apache_vs_varnish": [
+    {
+      "id": "APVA_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.978",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:wed, 04 jan 2023 03:18:02 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "APVA_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x17' at pos 60 of <request-uri>.. Distance=0.978",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u0017AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:tue, 03 jan 2023 21:06:55 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "APVA_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x7f' at pos 4 of <request-uri>.. Distance=0.978",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "DELETE /AAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:thu, 05 jan 2023 05:58:10 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "APVA_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 26 with '\\x0b'.. Distance=0.978",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAA\u000bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:wed, 04 jan 2023 15:58:14 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "APVA_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.978",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nwebodf-session-id: 123\r\ne-request: tes\u0000\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 21:34:08 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    }
+  ],
+  "apache_vs_squid": [
+    {
+      "id": "APSQ_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.812",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "2.0//en",
+            "400",
+            "bad"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 411,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:4476",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APSQ_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '|'.. Distance=0.812",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT /AAAAAAAAA| HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "2.0//en",
+            "400",
+            "bad"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:3343",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APSQ_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '*' at pos 2 of <request-uri>.. Distance=0.812",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT ** HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "2.0//en",
+            "400",
+            "bad"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:3343",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APSQ_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '%'.. Distance=0.812",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "PRI /AAAAAAAAA% HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "2.0//en",
+            "400",
+            "bad"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:3343",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APSQ_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.812",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nerror-formatting-html: 123\r\nDate: Sun, 06 Nov\r 2094 08:49:37 GMT\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "2.0//en",
+            "400",
+            "bad"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 411,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:4340",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    }
+  ],
+  "apache_vs_envoy": [
+    {
+      "id": "APEN_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '|'.. Distance=0.745",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT /AAAAAAAAA| HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:thu, 05 jan 2023 05:46:45 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "date:thu, 05 jan 2023 05:46:44 gmt",
+            "server:envoy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APEN_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.745",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nerror-formatting-html: 123\r\nDate: Sun, 06 Nov\r 2094 08:49:37 GMT\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 02:41:53 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "date:fri, 30 dec 2022 02:41:52 gmt",
+            "server:envoy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APEN_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.745",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nlocal-content-sha1: test\r\nHost: hostname\r\nContent-Length: 8\r\nx-helpscout-event: 1\u00063\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 21:33:07 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "date:fri, 30 dec 2022 21:33:06 gmt",
+            "server:envoy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APEN_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.745",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE / HTTP/1.1\r\nwebodf-session-revision: test\r\nHost: hostname\r\nContent-Length: 8\r\ndownload-status-unknown: te\fst\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 21:37:28 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "date:fri, 30 dec 2022 21:37:27 gmt",
+            "server:envoy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "APEN_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<accept-charset>' at pos 1 of '<required-headers>'.. Distance=0.745",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "PRI / HTTP/1.1\r\nHost: hostname\r\nAccept-Charset: utf-8;q=0.0\r\ncf-connecting-ip: tes\u0019\r\nContent-Length: 0\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 19:57:48 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "date:fri, 30 dec 2022 19:57:47 gmt",
+            "server:envoy"
+          ]
+        }
+      }
+    }
+  ],
+  "nginx_vs_caddy": [
+    {
+      "id": "NGCA_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.917",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE / HTTP/1.1\r\nwebodf-session-revision: test\r\nHost: hostname\r\nContent-Length: 8\r\ndownload-status-unknown: te\fst\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "405",
+            "allowed"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:fri, 30 dec 2022 21:37:27 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "400",
+            "bad",
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGCA_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.844",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nwebodf-session-id: 123\r\ne-request: tes\u0000\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "body",
+            "center"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:fri, 30 dec 2022 21:34:08 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGCA_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.844",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nerror-formatting-html: 123\r\nDate: Sun, 06 Nov\r 2094 08:49:37 GMT\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "body",
+            "center"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:fri, 30 dec 2022 02:41:53 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGCA_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.844",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "* / HTTP/1.1\r\nx-nokia-gateway-id: 12\u0007\r\nx-forwarded-host~%s.%h: test\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "body",
+            "center"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:fri, 30 dec 2022 21:20:32 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "header",
+            "invalid",
+            "request:",
+            "value"
+          ],
+          "headers_present": [
+            "http/1.1 400 bad request"
+          ],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8",
+            "http/1.1 400 bad request:invalid header value"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGCA_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.778",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "body",
+            "center"
+          ],
+          "headers_present": [
+            "server",
+            "content-length",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:wed, 04 jan 2023 03:18:02 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "caddy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-type:text/plain; charset=utf-8"
+          ]
+        }
+      }
+    }
+  ],
+  "nginx_vs_haproxy": [
+    {
+      "id": "NGHA_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.610",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "/head",
+            "/title",
+            "center",
+            "head",
+            "nginx/1.22.0",
+            "title"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "date:wed, 04 jan 2023 03:18:02 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "browser",
+            "invalid",
+            "request.",
+            "sent",
+            "your"
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGHA_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character ',' at pos 0 of <method-name>.. Distance=0.610",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": ",GET * HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "/head",
+            "/title",
+            "center",
+            "head",
+            "nginx/1.22.0",
+            "title"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "date:tue, 03 jan 2023 18:32:04 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "browser",
+            "invalid",
+            "request.",
+            "sent",
+            "your"
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGHA_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x17' at pos 60 of <request-uri>.. Distance=0.610",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u0017AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "/head",
+            "/title",
+            "center",
+            "head",
+            "nginx/1.22.0",
+            "title"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "date:tue, 03 jan 2023 21:06:55 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "browser",
+            "invalid",
+            "request.",
+            "sent",
+            "your"
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGHA_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 26 with '\\x0b'.. Distance=0.610",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAA\u000bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "/head",
+            "/title",
+            "center",
+            "head",
+            "nginx/1.22.0",
+            "title"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "date:wed, 04 jan 2023 15:58:14 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "browser",
+            "invalid",
+            "request.",
+            "sent",
+            "your"
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGHA_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 19 with '\\x0c'.. Distance=0.610",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAAAAAAAAAA\fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "/head",
+            "/title",
+            "center",
+            "head",
+            "nginx/1.22.0",
+            "title"
+          ],
+          "headers_present": [
+            "server",
+            "date"
+          ],
+          "header_values": [
+            "content-length:157",
+            "date:tue, 03 jan 2023 07:09:09 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "browser",
+            "invalid",
+            "request.",
+            "sent",
+            "your"
+          ],
+          "headers_present": [
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "content-length:90"
+          ]
+        }
+      }
+    }
+  ],
+  "nginx_vs_varnish": [
+    {
+      "id": "NGVA_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=1.000",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE / HTTP/1.1\r\nwebodf-session-revision: test\r\nHost: hostname\r\nContent-Length: 8\r\ndownload-status-unknown: te\fst\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "405",
+            "allowed"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:157",
+            "content-type:text/html",
+            "date:fri, 30 dec 2022 21:37:27 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "NGVA_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.969",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "400",
+            "bad"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:157",
+            "content-type:text/html",
+            "date:wed, 04 jan 2023 03:18:02 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "NGVA_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x17' at pos 60 of <request-uri>.. Distance=0.969",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u0017AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "400",
+            "bad"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:157",
+            "content-type:text/html",
+            "date:tue, 03 jan 2023 21:06:55 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "NGVA_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x7f' at pos 4 of <request-uri>.. Distance=0.969",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "DELETE /AAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "400",
+            "bad"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:157",
+            "content-type:text/html",
+            "date:thu, 05 jan 2023 05:58:10 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "NGVA_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 26 with '\\x0b'.. Distance=0.969",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAA\u000bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "400",
+            "bad"
+          ],
+          "headers_present": [
+            "date",
+            "content-length",
+            "content-type",
+            "server"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-length:157",
+            "content-type:text/html",
+            "date:wed, 04 jan 2023 15:58:14 gmt"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    }
+  ],
+  "nginx_vs_squid": [
+    {
+      "id": "NGSQ_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.846",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "400",
+            "bad",
+            "body"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 411,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:4476",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGSQ_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '*' at pos 2 of <request-uri>.. Distance=0.846",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT ** HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "400",
+            "bad",
+            "body"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:3343",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGSQ_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<method-name>' at pos 2 with 'i'.. Distance=0.846",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "PRi /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "400",
+            "bad",
+            "body"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:3343",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGSQ_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '%'.. Distance=0.846",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "PRI /AAAAAAAAA% HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "400",
+            "bad",
+            "body"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:3343",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGSQ_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.846",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nerror-formatting-html: 123\r\nDate: Sun, 06 Nov\r 2094 08:49:37 GMT\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "400",
+            "bad",
+            "body"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "squid": {
+          "action": "error",
+          "status": 411,
+          "body_contains": [
+            "-//w3c//dtd",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content",
+            "content-type"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "content-language"
+          ],
+          "header_values": [
+            "content-language:en",
+            "content-length:4340",
+            "content-type:text/html;charset=utf-8",
+            "mime-version:1.0"
+          ]
+        }
+      }
+    }
+  ],
+  "nginx_vs_envoy": [
+    {
+      "id": "NGEN_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '|'.. Distance=0.756",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT /AAAAAAAAA| HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "405",
+            "allowed"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:thu, 05 jan 2023 05:46:45 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "bad",
+            "request"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "date:thu, 05 jan 2023 05:46:44 gmt",
+            "server:envoy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGEN_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.725",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE / HTTP/1.1\r\nwebodf-session-revision: test\r\nHost: hostname\r\nContent-Length: 8\r\ndownload-status-unknown: te\fst\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "405",
+            "allowed"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "bad",
+            "request"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "server:envoy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGEN_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '9' at pos 0 of <method-name>.. Distance=0.658",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "9GET /AAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "400",
+            "body"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:tue, 03 jan 2023 05:44:43 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "date:tue, 03 jan 2023 05:44:42 gmt",
+            "server:envoy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGEN_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.658",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nerror-formatting-html: 123\r\nDate: Sun, 06 Nov\r 2094 08:49:37 GMT\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "400",
+            "body"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:fri, 30 dec 2022 02:41:53 gmt",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "date:fri, 30 dec 2022 02:41:52 gmt",
+            "server:envoy"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NGEN_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.622",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "400",
+            "body"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "server:nginx/1.22.0"
+          ]
+        },
+        "envoy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": [
+            "content-length:11",
+            "content-type:text/plain",
+            "server:envoy"
+          ]
+        }
+      }
+    }
+  ],
+  "cloudflare_vs_nginx": [
+    {
+      "id": "CLNG_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '|'.. Distance=0.873",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT /AAAAAAAAA| HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "1045",
+            "code:",
+            "error"
+          ],
+          "headers_present": [
+            "cf-ray",
+            "referrer-policy",
+            "cache-control",
+            "x-frame-options"
+          ],
+          "header_values": [
+            "cache-control:private, max-age=0, no-store, no-cache, must-revalidate, pos",
+            "cf-ray:7c114f19e90641f2-ewr",
+            "content-length:16",
+            "content-type:text/plain; charset=utf-8"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "405",
+            "allowed"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "content-type:text/html",
+            "date:thu, 05 jan 2023 05:46:45 gmt",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CLNG_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '%' at pos 11 of <request-uri>.. Distance=0.533",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAA%A HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "405",
+            "allowed",
+            "cloudflare",
+            "not"
+          ],
+          "headers_present": [
+            "cf-ray"
+          ],
+          "header_values": [
+            "cf-ray:-",
+            "content-length:155",
+            "date:tue, 02 may 2023 15:13:25 gmt",
+            "server:cloudflare"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "400",
+            "bad",
+            "nginx/1.22.0",
+            "request"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "date:wed, 04 jan 2023 22:34:38 gmt",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CLNG_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 19 with '\\x0c'.. Distance=0.500",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAAAAAAAAAA\fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "405",
+            "allowed",
+            "cloudflare",
+            "not"
+          ],
+          "headers_present": [
+            "cf-ray"
+          ],
+          "header_values": [
+            "cf-ray:-",
+            "content-length:155",
+            "date:tue, 02 may 2023 15:27:01 gmt",
+            "server:cloudflare"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "400",
+            "bad",
+            "nginx/1.22.0",
+            "request"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "date:tue, 03 jan 2023 07:09:09 gmt",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CLNG_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 100 with '%'.. Distance=0.500",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%A HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "405",
+            "allowed",
+            "cloudflare",
+            "not"
+          ],
+          "headers_present": [
+            "cf-ray"
+          ],
+          "header_values": [
+            "cf-ray:-",
+            "content-length:155",
+            "date:tue, 02 may 2023 15:26:11 gmt",
+            "server:cloudflare"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "400",
+            "bad",
+            "nginx/1.22.0",
+            "request"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "date:tue, 03 jan 2023 07:11:10 gmt",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    }
+  ],
+  "cloudflare_vs_apache": [
+    {
+      "id": "CLAP_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<accept-charset>' at pos 1 of '<required-headers>'.. Distance=0.903",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "PRI / HTTP/1.1\r\nHost: hostname\r\nAccept-Charset: utf-8;q=0.0\r\ncf-connecting-ip: tes\u0019\r\nContent-Length: 0\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "1000",
+            "code:",
+            "error"
+          ],
+          "headers_present": [
+            "cf-ray",
+            "referrer-policy",
+            "cache-control",
+            "x-frame-options"
+          ],
+          "header_values": [
+            "cache-control:private, max-age=0, no-store, no-cache, must-revalidate, pos",
+            "cf-ray:7c0f4166e9c442c8-ewr",
+            "content-length:16",
+            "content-type:text/plain; charset=utf-8"
+          ]
+        },
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 19:57:48 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CLAP_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.903",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CHECKIN / HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\ncf-connecting-ip: 1\u00063\r\njenkins: 123\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "1000",
+            "code:",
+            "error"
+          ],
+          "headers_present": [
+            "cf-ray",
+            "referrer-policy",
+            "cache-control",
+            "x-frame-options"
+          ],
+          "header_values": [
+            "cache-control:private, max-age=0, no-store, no-cache, must-revalidate, pos",
+            "cf-ray:7c0f00815997436e-ewr",
+            "content-length:16",
+            "content-type:text/plain; charset=utf-8"
+          ]
+        },
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 09:43:18 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CLAP_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.903",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nif-modified-since-version: test\r\ncf-connecting-ip: \u0011est\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "1000",
+            "code:",
+            "error"
+          ],
+          "headers_present": [
+            "cf-ray",
+            "referrer-policy",
+            "cache-control",
+            "x-frame-options"
+          ],
+          "header_values": [
+            "cache-control:private, max-age=0, no-store, no-cache, must-revalidate, pos",
+            "cf-ray:7c0e7bf19b1818c4-ewr",
+            "content-length:16",
+            "content-type:text/plain; charset=utf-8"
+          ]
+        },
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:fri, 30 dec 2022 07:56:15 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CLAP_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '|'.. Distance=0.867",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT /AAAAAAAAA| HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "1045",
+            "code:",
+            "error"
+          ],
+          "headers_present": [
+            "cf-ray",
+            "referrer-policy",
+            "cache-control",
+            "x-frame-options"
+          ],
+          "header_values": [
+            "cache-control:private, max-age=0, no-store, no-cache, must-revalidate, pos",
+            "cf-ray:7c114f19e90641f2-ewr",
+            "content-length:16",
+            "content-type:text/plain; charset=utf-8"
+          ]
+        },
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "/body",
+            "/h1",
+            "/head",
+            "/html",
+            "/title",
+            "2.0//en",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:thu, 05 jan 2023 05:46:45 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CLAP_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '%' at pos 11 of <request-uri>.. Distance=0.683",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAA%A HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudflare": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/center",
+            "405",
+            "allowed",
+            "center",
+            "cloudflare"
+          ],
+          "headers_present": [
+            "cf-ray"
+          ],
+          "header_values": [
+            "cf-ray:-",
+            "content-length:155",
+            "content-type:text/html",
+            "date:tue, 02 may 2023 15:13:25 gmt"
+          ]
+        },
+        "apache": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "-//ietf//dtd",
+            "2.0//en",
+            "400",
+            "bad",
+            "browser",
+            "could",
+            "doctype",
+            "public"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:226",
+            "content-type:text/html; charset=iso-8859-1",
+            "date:wed, 04 jan 2023 22:34:38 gmt",
+            "server:apache/2.4.54 (unix)"
+          ]
+        }
+      }
+    }
+  ],
+  "cloudfront_vs_nginx": [
+    {
+      "id": "CFNG_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 11 with '|'.. Distance=0.804",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "CONNECT /AAAAAAAAA| HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudfront": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/h2",
+            "1px",
+            "4.01",
+            "403",
+            "again",
+            "allow",
+            "app"
+          ],
+          "headers_present": [
+            "x-amz-cf-pop",
+            "via",
+            "x-cache",
+            "x-amz-cf-id"
+          ],
+          "header_values": [
+            "content-length:1053",
+            "server:cloudfront",
+            "via:1.1 5652417728b4ae1e3d2ffacecf9a7770.cloudfront.net (cloudfr",
+            "x-amz-cf-id:ns_xlfw2fqykdqhkazygbj2ttanpfdimfim_w-jw9udz9svhbw8pwg=="
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/html",
+            "405",
+            "allowed",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CFNG_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x1a' at pos 77 of <request-uri>.. Distance=0.804",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "UPDATE /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?AAAAAAAAAAAAAAAAAAAAAAA\u001aAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudfront": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/h2",
+            "1px",
+            "4.01",
+            "403",
+            "again",
+            "allow",
+            "app"
+          ],
+          "headers_present": [
+            "x-amz-cf-pop",
+            "via",
+            "x-cache",
+            "x-amz-cf-id"
+          ],
+          "header_values": [
+            "content-length:1053",
+            "server:cloudfront",
+            "via:1.1 d7e0e22403afe97d9e2ee7dc4d468198.cloudfront.net (cloudfr",
+            "x-amz-cf-id:lo_pa9ccip5kxsvcnu5bebok2rp88ozitqzzargxjmkq33ogui85_w=="
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/html",
+            "400",
+            "bad",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CFNG_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 19 with '\\x0c'.. Distance=0.796",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAAAAAAAAAA\fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudfront": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/h2",
+            "1px",
+            "4.01",
+            "405",
+            "again",
+            "all",
+            "and"
+          ],
+          "headers_present": [
+            "x-amz-cf-pop",
+            "via",
+            "x-cache",
+            "x-amz-cf-id"
+          ],
+          "header_values": [
+            "content-length:915",
+            "server:cloudfront",
+            "via:1.1 da50954f4b0e035bd3d8a3139e1f5afa.cloudfront.net (cloudfr",
+            "x-amz-cf-id:iwnuh6op9t4n6yyohdxm8s2bylibkhs7jbgxdx0try3kmmd8_jvuha=="
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/html",
+            "400",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CFNG_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.796",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE / HTTP/1.1\r\nwebodf-session-revision: test\r\nHost: hostname\r\nContent-Length: 8\r\ndownload-status-unknown: te\fst\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudfront": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/h2",
+            "1px",
+            "4.01",
+            "again",
+            "all",
+            "and",
+            "app"
+          ],
+          "headers_present": [
+            "x-amz-cf-pop",
+            "via",
+            "x-cache",
+            "x-amz-cf-id"
+          ],
+          "header_values": [
+            "content-length:915",
+            "date:fri, 30 dec 2022 21:37:28 gmt",
+            "server:cloudfront",
+            "via:1.1 a2c162ce08367d0379d62c009d560b4a.cloudfront.net (cloudfr"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/html",
+            "allowed",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "date:fri, 30 dec 2022 21:37:27 gmt",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "CFNG_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character 'w' at pos 9 of <request-uri>.. Distance=0.785",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAwAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "cloudfront": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/h2",
+            "1px",
+            "4.01",
+            "again",
+            "all",
+            "and",
+            "app"
+          ],
+          "headers_present": [
+            "x-amz-cf-pop",
+            "via",
+            "x-cache",
+            "x-amz-cf-id"
+          ],
+          "header_values": [
+            "content-length:915",
+            "server:cloudfront",
+            "via:1.1 dc2c9775397edd7b6dcd6264e93076ba.cloudfront.net (cloudfr",
+            "x-amz-cf-id:cogojuommi1lbswziskckkhlc-t_7dbiswiswq2bzuwc7vgoyj1mag=="
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/body",
+            "/center",
+            "/html",
+            "allowed",
+            "center",
+            "nginx/1.22.0"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "content-length:157",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    }
+  ],
+  "akamai_vs_nginx": [
+    {
+      "id": "AKNG_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 19 with '\\x0c'.. Distance=0.667",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAAAAAAAAAA\fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "akamai": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "0caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "1672729749",
+            "86736268",
+            "aaaaaaaaaaaaaaaaa",
+            "access",
+            "akamai",
+            "b8524ea6",
+            "com"
+          ],
+          "headers_present": [
+            "mime-version",
+            "pragma",
+            "expires",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:max-age=0, no-cache, no-store",
+            "content-length:382",
+            "expires:tue, 03 jan 2023 07:09:09 gmt",
+            "mime-version:1.0"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "400",
+            "bad",
+            "center",
+            "nginx/1.22.0",
+            "request"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "content-length:157",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AKNG_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=0.667",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nerror-formatting-html: 123\r\nDate: Sun, 06 Nov\r 2094 08:49:37 GMT\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "akamai": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "1672368113",
+            "168",
+            "3ccd196c",
+            "87736268",
+            "error",
+            "occurred",
+            "processing",
+            "reference"
+          ],
+          "headers_present": [
+            "mime-version",
+            "server-timing",
+            "pragma",
+            "expires"
+          ],
+          "header_values": [
+            "cache-control:max-age=0, no-cache, no-store",
+            "content-length:177",
+            "expires:fri, 30 dec 2022 02:41:53 gmt",
+            "mime-version:1.0"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/center",
+            "/h1",
+            "400",
+            "bad",
+            "center",
+            "nginx/1.22.0",
+            "request"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "content-length:157",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AKNG_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=0.667",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE / HTTP/1.1\r\nwebodf-session-revision: test\r\nHost: hostname\r\nContent-Length: 8\r\ndownload-status-unknown: te\fst\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "akamai": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "1672436248",
+            "253",
+            "42d217fc",
+            "87736268",
+            "error",
+            "occurred",
+            "processing",
+            "reference"
+          ],
+          "headers_present": [
+            "mime-version",
+            "pragma",
+            "expires",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:max-age=0, no-cache, no-store",
+            "content-length:177",
+            "date:fri, 30 dec 2022 21:37:28 gmt",
+            "expires:fri, 30 dec 2022 21:37:28 gmt"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/center",
+            "/h1",
+            "405",
+            "allowed",
+            "center",
+            "nginx/1.22.0",
+            "not"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "content-length:157",
+            "date:fri, 30 dec 2022 21:37:27 gmt",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AKNG_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character 'w' at pos 9 of <request-uri>.. Distance=0.661",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAwAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "akamai": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "1672898047",
+            "17242f14",
+            "86736268",
+            "aaaaaaawaaa",
+            "access",
+            "akamai",
+            "com",
+            "denied"
+          ],
+          "headers_present": [
+            "mime-version",
+            "pragma",
+            "expires",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:max-age=0, no-cache, no-store",
+            "content-length:287",
+            "expires:thu, 05 jan 2023 05:54:07 gmt",
+            "mime-version:1.0"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/center",
+            "405",
+            "allowed",
+            "center",
+            "nginx/1.22.0",
+            "not"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "content-length:157",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AKNG_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character 'Y' at pos 11 of <request-uri>.. Distance=0.661",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAAYA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "akamai": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "1672897916",
+            "7bd460d2",
+            "87736268",
+            "aaaaaaaaaya",
+            "access",
+            "akamai",
+            "com",
+            "denied"
+          ],
+          "headers_present": [
+            "mime-version",
+            "pragma",
+            "expires",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:max-age=0, no-cache, no-store",
+            "content-length:287",
+            "expires:thu, 05 jan 2023 05:51:56 gmt",
+            "mime-version:1.0"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "/center",
+            "405",
+            "allowed",
+            "center",
+            "nginx/1.22.0",
+            "not"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "content-length:157",
+            "server:nginx/1.22.0"
+          ]
+        }
+      }
+    }
+  ],
+  "haproxy_vs_varnish": [
+    {
+      "id": "HAVA_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=0.960",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/h1",
+            "/html",
+            "400",
+            "bad",
+            "body",
+            "browser",
+            "html"
+          ],
+          "headers_present": [
+            "connection",
+            "content-length",
+            "content-type",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "connection:close",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "HAVA_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x17' at pos 60 of <request-uri>.. Distance=0.960",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u0017AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      },
+      "behaviors": {
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/h1",
+            "/html",
+            "400",
+            "bad",
+            "body",
+            "browser",
+            "html"
+          ],
+          "headers_present": [
+            "connection",
+            "content-length",
+            "content-type",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "connection:close",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "HAVA_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 26 with '\\x0b'.. Distance=0.960",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET /AAAAAAAAAAAAAAAAAAAAAAAA\u000bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/h1",
+            "/html",
+            "400",
+            "bad",
+            "body",
+            "browser",
+            "html"
+          ],
+          "headers_present": [
+            "connection",
+            "content-length",
+            "content-type",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "connection:close",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "HAVA_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Replacing character '<request-uri>' at pos 19 with '\\x0c'.. Distance=0.960",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "TRACE /AAAAAAAAAAAAAAAAA\fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 0\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/h1",
+            "/html",
+            "400",
+            "bad",
+            "body",
+            "browser",
+            "html"
+          ],
+          "headers_present": [
+            "connection",
+            "content-length",
+            "content-type",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "connection:close",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "HAVA_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\x0c' at pos 11 of <request-uri>.. Distance=0.960",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "DELETE /AAAAAAAAA\fA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "haproxy": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "/body",
+            "/h1",
+            "/html",
+            "400",
+            "bad",
+            "body",
+            "browser",
+            "html"
+          ],
+          "headers_present": [
+            "connection",
+            "content-length",
+            "content-type",
+            "cache-control"
+          ],
+          "header_values": [
+            "cache-control:no-cache",
+            "connection:close",
+            "content-length:90",
+            "content-type:text/html"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    }
+  ],
+  "squid_vs_varnish": [
+    {
+      "id": "SQVA_001",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting character '\\r' at pos 0 of <request-uri>.. Distance=1.000",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET\r /AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "squid": {
+          "action": "error",
+          "status": 411,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/title",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "date"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-language:en",
+            "content-length:4476",
+            "content-type:text/html;charset=utf-8"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "SQVA_002",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 0 of '<required-headers>'.. Distance=1.000",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nerror-formatting-html: 123\r\nDate: Sun, 06 Nov\r 2094 08:49:37 GMT\r\nHost: hostname\r\nContent-Length: 8\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "squid": {
+          "action": "error",
+          "status": 411,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/title",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "date"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-language:en",
+            "content-length:4340",
+            "content-type:text/html;charset=utf-8"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "SQVA_003",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<accept-ranges>' at pos 2 of '<required-headers>'.. Distance=1.000",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "PRI / HTTP/1.1\r\nHost: hostname\r\nContent-Length: 8\r\nIf-Unmodified-Since: Sun, 06 Nov 2094 08:49:37 GMT\r\nAccept-Ranges: n\u0004ne\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "squid": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/title",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "date"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-language:en",
+            "content-length:3343",
+            "content-type:text/html;charset=utf-8"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "SQVA_004",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<non-standard-header-name>' at pos 2 of '<required-headers>'.. Distance=1.000",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "GET / HTTP/1.1\r\nlocal-content-sha1: test\r\nHost: hostname\r\nContent-Length: 8\r\nx-helpscout-event: 1\u00063\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "squid": {
+          "action": "error",
+          "status": 411,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/title",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "date"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-language:en",
+            "content-length:4299",
+            "content-type:text/html;charset=utf-8"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "SQVA_005",
+      "description": "Auto-generated from Untangle repo. Mutation: Inserting subtree '<accept-charset>' at pos 1 of '<required-headers>'.. Distance=1.000",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": true,
+        "omit_host": false,
+        "_raw_mutation": "PRI / HTTP/1.1\r\nHost: hostname\r\nAccept-Charset: utf-8;q=0.0\r\ncf-connecting-ip: tes\u0019\r\nContent-Length: 0\r\nConnection: close\r\n\r\n\r\ndata\r\n\r\n"
+      },
+      "behaviors": {
+        "squid": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "-//w3c//dtd",
+            "/title",
+            "1996-2022",
+            "4.01//en",
+            "adapted",
+            "and",
+            "charset",
+            "content"
+          ],
+          "headers_present": [
+            "via",
+            "x-cache",
+            "mime-version",
+            "date"
+          ],
+          "header_values": [
+            "connection:close",
+            "content-language:en",
+            "content-length:3343",
+            "content-type:text/html;charset=utf-8"
+          ]
+        },
+        "varnish": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    }
+  ],
+  "apache_vs_iis": [
+    {
+      "id": "AI_001",
+      "description": "Unknown HTTP method GJKL -- IIS returns 405 Method Not Allowed with IIS-specific response, Apache returns 501 Not Implemented.",
+      "request": {
+        "method": "GJKL",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 501,
+          "body_contains": [
+            "Not Implemented",
+            "Apache",
+            "DOCTYPE",
+            "IETF"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": []
+        },
+        "iis": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "Method Not Allowed",
+            "Microsoft",
+            "IIS"
+          ],
+          "headers_present": [
+            "server",
+            "x-powered-by"
+          ],
+          "header_values": [
+            "server:microsoft-iis",
+            "x-powered-by:asp.net"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AI_002",
+      "description": ".htpasswd request -- Apache denies with 403 (built-in). IIS has no such rule, returns 404 with IIS body.",
+      "request": {
+        "method": "GET",
+        "path": "/.htpasswd",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "apache": {
+          "action": "error",
+          "status": 403,
+          "body_contains": [
+            "Forbidden",
+            "Apache",
+            "403"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": []
+        },
+        "iis": {
+          "action": "error",
+          "status": 404,
+          "body_contains": [
+            "Not Found",
+            "IIS",
+            "Microsoft",
+            "404"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "server:microsoft-iis"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AI_003",
+      "description": "Windows reserved device name LPT1 -- IIS returns 400/500 (Windows kernel rejects device name paths). Apache on Linux returns 404 normally.",
+      "request": {
+        "method": "GET",
+        "path": "/LPT1",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "iis": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "Bad Request",
+            "IIS",
+            "Microsoft",
+            "400"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "server:microsoft-iis"
+          ]
+        },
+        "apache": {
+          "action": "error",
+          "status": 404,
+          "body_contains": [
+            "Not Found",
+            "Apache",
+            "404"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": []
+        }
+      }
+    }
+  ],
+  "nginx_vs_iis": [
+    {
+      "id": "NI_001",
+      "description": "Unknown HTTP method GJKL -- nginx returns 400, IIS returns 405 with X-Powered-By header.",
+      "request": {
+        "method": "GJKL",
+        "path": "/",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "nginx",
+            "Bad Request",
+            "400",
+            "center"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "server:nginx"
+          ]
+        },
+        "iis": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "Method Not Allowed",
+            "Microsoft",
+            "IIS",
+            "405"
+          ],
+          "headers_present": [
+            "server",
+            "x-powered-by"
+          ],
+          "header_values": [
+            "server:microsoft-iis",
+            "x-powered-by:asp.net"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NI_002",
+      "description": "Windows reserved device name LPT1 -- IIS errors (Windows kernel), Nginx returns 404 with nginx body.",
+      "request": {
+        "method": "GET",
+        "path": "/LPT1",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "iis": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "Bad Request",
+            "IIS",
+            "Microsoft",
+            "400"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "server:microsoft-iis"
+          ]
+        },
+        "nginx": {
+          "action": "error",
+          "status": 404,
+          "body_contains": [
+            "Not Found",
+            "nginx",
+            "404"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "server:nginx"
+          ]
+        }
+      }
+    },
+    {
+      "id": "NI_003",
+      "description": "OPTIONS * HTTP/1.1 -- nginx returns 400 (invalid target), IIS may return 405 or 200 with Allow header.",
+      "request": {
+        "method": "OPTIONS",
+        "path": "*",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "nginx": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "nginx",
+            "Bad Request",
+            "400"
+          ],
+          "headers_present": [],
+          "header_values": [
+            "server:nginx"
+          ]
+        },
+        "iis": {
+          "action": "error",
+          "status": 405,
+          "body_contains": [
+            "Method Not Allowed",
+            "IIS",
+            "Microsoft"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "server:microsoft-iis"
+          ]
+        }
+      }
+    }
+  ],
+  "windows_vs_linux": [
+    {
+      "id": "WL_001",
+      "description": "Windows reserved device name LPT1 -- Windows/IIS returns device-name error. Linux-based servers return 404 normally. Complements OSLPT1 module with ordering context.",
+      "request": {
+        "method": "GET",
+        "path": "/LPT1",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "windows": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "Bad Request",
+            "IIS",
+            "Microsoft",
+            "400"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "server:microsoft-iis"
+          ]
+        },
+        "linux": {
+          "action": "error",
+          "status": 404,
+          "body_contains": [
+            "Not Found",
+            "404"
+          ],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "WL_002",
+      "description": "Windows reserved device name CON -- same principle as LPT1 but different device name to reduce false negatives.",
+      "request": {
+        "method": "GET",
+        "path": "/CON",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "windows": {
+          "action": "error",
+          "status": 400,
+          "body_contains": [
+            "Bad Request",
+            "IIS",
+            "Microsoft"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "server:microsoft-iis"
+          ]
+        },
+        "linux": {
+          "action": "error",
+          "status": 404,
+          "body_contains": [
+            "Not Found",
+            "404"
+          ],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    },
+    {
+      "id": "WL_003",
+      "description": "URL with backslash %5C -- IIS/Windows normalizes backslash as path separator. Linux servers treat %5C literally (no path traversal).",
+      "request": {
+        "method": "GET",
+        "path": "/test%5Cpath",
+        "http_version": "HTTP/1.1",
+        "extra_headers": {},
+        "use_raw": false,
+        "omit_host": false
+      },
+      "behaviors": {
+        "windows": {
+          "action": "error",
+          "status": 404,
+          "body_contains": [
+            "IIS",
+            "Microsoft",
+            "404"
+          ],
+          "headers_present": [
+            "server"
+          ],
+          "header_values": [
+            "server:microsoft-iis"
+          ]
+        },
+        "linux": {
+          "action": "error",
+          "status": 404,
+          "body_contains": [
+            "Not Found",
+            "404"
+          ],
+          "headers_present": [],
+          "header_values": []
+        }
+      }
+    }
+  ]
+}

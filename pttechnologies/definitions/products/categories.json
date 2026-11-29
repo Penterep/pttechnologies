@@ -50,7 +50,7 @@
     },
     {
       "id": 9,
-      "name": "Load Balancer",
+      "name": "Load Balancer / Proxy",
       "description": "Load balancers and reverse proxies",
       "json_code": "softwareTypeLoadBalancer"
     },

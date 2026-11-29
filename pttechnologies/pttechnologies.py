@@ -67,14 +67,24 @@ class PtTechnologies:
         tests = self.args.tests or _get_all_available_modules()
 
         # 'sources' runs last, outside threads, so its title and progress bar display in real time
-        threaded_tests = [t for t in tests if t != "sources"]
+        # 'lyrord' runs after the thread pool joins, since it reads storage populated by other modules
+        threaded_tests = [t for t in tests if t not in ("sources", "lyrord")]
         run_sources = "sources" in tests
+        run_lyrord  = "lyrord" in tests
 
         if threaded_tests:
             self.ptthreads.threads(threaded_tests, self.run_single_module, self.args.threads)
 
         if run_sources:
             self._run_module_direct("sources")
+            if not self.args.json:
+                sys.stdout.write("\n")
+                sys.stdout.flush()
+
+        # LYRORD runs post-join so it sees the complete storage from all
+        # parallel modules; it must not run inside the thread pool.
+        if run_lyrord:
+            self._run_module_direct("lyrord")
             if not self.args.json:
                 sys.stdout.write("\n")
                 sys.stdout.flush()
