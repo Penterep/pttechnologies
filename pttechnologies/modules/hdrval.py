@@ -24,7 +24,9 @@ class HeaderConstants:
         'x-request-duration', 'powered-by', 'x-built-with'
     }
     
-    BLACKLIST_WORDS = {'with', 'from'}
+    # Words in a Server header that are never a product name on their own
+    # (e.g. "CrushFTP HTTP Server" must yield only CrushFTP).
+    BLACKLIST_WORDS = {'with', 'from', 'http', 'https', 'server', 'web'}
     
     NON_TECH_HEADERS = {
         'expires', 'vary', 'cache-control', 'strict-transport-security',
@@ -99,7 +101,7 @@ class HeaderParser:
         
         for part in parts:
             part = part.strip()
-            if not part or part.lower() in self.blacklist:
+            if not part or part.split('/')[0].lower() in self.blacklist:
                 continue
             
             os_match = re.search(r'\(([^)]+)\)', part)

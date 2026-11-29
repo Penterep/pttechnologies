@@ -26,6 +26,8 @@ class Summary:
         product_manager: ProductManager instance for product and category definitions.
     """
     
+    UNCLASSIFIED = "Unclassified"
+
     def __init__(self, args, ptjsonlib):
         """
         Initialize the summary generator.
@@ -48,7 +50,8 @@ class Summary:
             "Templates": ["Template"],
             "Database": ["Database"],
             "Programming Language": ["Interpret", "BackendFramework", "FrontendFramework"],
-            "Other": []
+            "Other": [],
+            self.UNCLASSIFIED: []
         }
         
         # Load categories from definitions
@@ -65,7 +68,10 @@ class Summary:
                 category_map[cat_name] = []
                 if cat_id and cat_id <= 16:
                     self.core_category_ids.add(cat_name)
-            return category_map if category_map else self.legacy_categories
+            if not category_map:
+                return self.legacy_categories
+            category_map[self.UNCLASSIFIED] = []
+            return category_map
         except Exception:
             self.core_category_ids = set()
             return self.legacy_categories
@@ -138,11 +144,8 @@ class Summary:
                 continue
             
             product_id = record.get("product_id")
-            technology_type = record.get("technology_type")
-            
-            if not technology_type:
-                continue
-            
+            technology_type = record.get("technology_type") or self.UNCLASSIFIED
+
             # Normalize technology_type using product database if product_id is available
             if product_id:
                 product = self.product_manager.get_product_by_id(product_id)
@@ -284,7 +287,10 @@ class Summary:
         """
         if not technology_type:
             return "Other"
-        
+
+        if technology_type == self.UNCLASSIFIED:
+            return self.UNCLASSIFIED
+
         if technology_type in self.categories:
             return technology_type
         
