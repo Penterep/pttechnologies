@@ -601,8 +601,35 @@ class Summary:
             "vulnerabilities": []
         }
         
+        cpe = self._get_node_cpe(product_id, version)
+        if cpe:
+            node["properties"]["cpe"] = cpe
+        
         return node
     
+    def _get_node_cpe(self, product_id, version):
+        """
+        Get CPE string for a node with known vendor, product and version.
+        
+        Args:
+            product_id: Product ID or None.
+            version: Version string or None.
+            
+        Returns:
+            CPE 2.3 string, or None if vendor, product or exact version is not known.
+        """
+        product = self.product_manager.get_product_by_id(product_id) if product_id else None
+        if not product or not version:
+            return None
+        
+        product_names = product.get("products") or [None]
+        if product.get("vendor") in (None, "", "x") or product_names[0] in (None, "", "x"):
+            return None
+        
+        cpe = self.product_manager.generate_cpe_string(product_id, version)
+        if not cpe or cpe.split(":")[5] == "*":
+            return None
+        return cpe
     
     def _map_software_type(self, technology_type, product_id=None):
         """
