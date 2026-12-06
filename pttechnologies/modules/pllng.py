@@ -21,6 +21,8 @@ Usage:
 
 import json
 import os
+import re
+import secrets
 from urllib.parse import urlparse, urljoin
 
 from helpers.result_storage import storage
@@ -32,6 +34,10 @@ from ptlibs.ptprinthelper import ptprint
 from bs4 import BeautifulSoup
 
 __TESTLABEL__ = "Test programming language detection via file extensions"
+
+# Two pages sharing at least this part of their words are the same page.
+_SAME_PAGE_THRESHOLD = 0.9
+_TOKEN_PATTERN = re.compile(r"\w{3,}")
 
 
 class PLLNG:
@@ -55,6 +61,9 @@ class PLLNG:
         self.response_404 = responses.resp_404
 
         self.extensions = self.helpers.load_definitions("pllng.json")
+
+        # Responses to nonexistent files, fetched only when needed
+        self._control_responses = {}
 
     def run(self):
         """
@@ -124,6 +133,9 @@ class PLLNG:
         """
         Attempts to detect programming language by checking common filenames with known extensions.
 
+        A 200 response counts only if the server answers differently for
+        files that do not exist (see _is_catch_all).
+
         Args:
             base_url (str): Base URL to test.
             base_path (str): Base path to append test strings after.
@@ -135,19 +147,71 @@ class PLLNG:
         for name in candidates:
             for ext_entry in self.extensions:
                 ext = ext_entry["extension"]
-                # Construct path: base_path/name.ext
-                if base_path:
-                    test_path = f"{base_path}/{name}.{ext}"
-                else:
-                    test_path = f"/{name}.{ext}"
-                test_url = urljoin(base_url, test_path)
+                test_url = self._build_url(base_url, base_path, f"{name}.{ext}")
                 resp = self.helpers.fetch(test_url, allow_redirects=True)
-                if resp is not None:
-                    if resp.status_code == 200:
-                        if self.args.verbose:
-                            ptprint(f"Match: {test_url}", "ADDITIONS", not self.args.json, indent=4, colortext=True)
-                        return ext_entry
+                if resp is None or resp.status_code != 200:
+                    continue
+                if self._is_catch_all(resp, base_url, base_path, name, ext):
+                    if self.args.verbose:
+                        ptprint(f"Ignored: {test_url} (same response as for a nonexistent file)", "ADDITIONS", not self.args.json, indent=4, colortext=True)
+                    continue
+                if self.args.verbose:
+                    ptprint(f"Match: {test_url}", "ADDITIONS", not self.args.json, indent=4, colortext=True)
+                return ext_entry
         return None
+
+    @staticmethod
+    def _build_url(base_url, base_path, filename):
+        """Returns the URL of a file placed directly under base_path."""
+        return urljoin(base_url, f"{base_path}/{filename}")
+
+    def _is_catch_all(self, resp, base_url, base_path, name, ext):
+        """
+        Checks whether the server returns the same page for nonexistent files.
+
+        Two controls are compared, because servers may route by file name or
+        by extension: the same name with a random extension (index.<random>)
+        and a random name with the same extension (<random>.php).
+
+        Args:
+            resp (Response): 200 response for name.ext.
+            base_url (str): Base URL to test.
+            base_path (str): Base path the file was requested under.
+            name (str): Tested file name without extension.
+            ext (str): Tested extension.
+
+        Returns:
+            bool: True if the response is no evidence that the file exists.
+        """
+        for key in ((name, None), (None, ext)):
+            if key not in self._control_responses:
+                # Leading letter keeps the random part a plausible name/extension
+                filename = ".".join(part or f"x{secrets.token_hex(5)}" for part in key)
+                control = self.helpers.fetch(self._build_url(base_url, base_path, filename), allow_redirects=True)
+                self._control_responses[key] = (control, filename)
+            control, filename = self._control_responses[key]
+            if control is not None and self._is_same_page(resp, f"{name}.{ext}", control, filename):
+                return True
+        return False
+
+    @staticmethod
+    def _is_same_page(resp, resp_file, control, control_file):
+        """Compares two responses, ignoring the requested file name echoed in the page."""
+        if resp.status_code != control.status_code:
+            return False
+        # Different files redirected to one URL
+        if resp.url == control.url:
+            return True
+
+        text = (resp.text or "").replace(resp_file, "")
+        control_text = (control.text or "").replace(control_file, "")
+        if text == control_text:
+            return True
+
+        tokens = set(_TOKEN_PATTERN.findall(text.lower()))
+        control_tokens = set(_TOKEN_PATTERN.findall(control_text.lower()))
+        union = tokens | control_tokens
+        return bool(union) and len(tokens & control_tokens) / len(union) >= _SAME_PAGE_THRESHOLD
 
     def _report(self, result, vuln_code):
         """
