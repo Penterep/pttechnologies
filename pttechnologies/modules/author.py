@@ -10,6 +10,7 @@ import re
 from bs4 import BeautifulSoup
 from ptlibs.ptprinthelper import ptprint
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 
@@ -207,6 +208,7 @@ class AUTHOR:
             version = match.group(version_group)
 
         description = self._create_description(meta_name, content)
+        self._add_poc(meta_name, content)
 
         storage.add_to_storage(
             technology=technology,
@@ -249,6 +251,7 @@ class AUTHOR:
         }
         label = label_map.get(meta_name, "Author")
         description = self._create_description(meta_name, normalized_content)
+        self._add_poc(meta_name, content)
 
         storage.add_to_storage(
             technology=display_content,
@@ -269,6 +272,13 @@ class AUTHOR:
             ptprint(f" {detail_message}", "ADDITIONS", not self.args.json, colortext=True)
         else:
             ptprint(" ")
+
+    def _add_poc(self, meta_name, content):
+        """Quote the homepage and the meta tag the value comes from."""
+        shown = content if len(content) <= 200 else content[:200] + "..."
+        request_log.add_poc("PTV-WEB-INFO-ANCOM", response=self.response_hp, lines=[
+            f'Homepage contains <meta name="{meta_name}" content="{shown}">'
+        ])
 
     def _create_description(self, meta_name, content):
         """

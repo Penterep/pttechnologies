@@ -10,6 +10,7 @@ import re
 from bs4 import BeautifulSoup
 from ptlibs.ptprinthelper import ptprint
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 
@@ -312,6 +313,10 @@ class Meta:
         probability = 100
         
         description = self._create_description(meta_name, content)
+        shown = content if len(content) <= 200 else content[:200] + "..."
+        request_log.add_poc("PTV-WEB-INFO-TEMETA", response=self.response_hp, lines=[
+            f'Homepage contains <meta name="{meta_name}" content="{shown}">'
+        ])
         storage.add_to_storage(
             technology=display_content,
             version=None,

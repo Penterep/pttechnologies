@@ -9,6 +9,7 @@ Uses pre-fetched homepage response for efficiency.
 import re
 from ptlibs.ptprinthelper import ptprint
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 
@@ -210,6 +211,10 @@ class HTML:
         vulnerability = "PTV-WEB-INFO-TECOM" if is_comment else "PTV-WEB-INFO-TECNT"
         
         description = self._create_description(matched_text)
+        where = "HTML comment" if is_comment else "HTML"
+        request_log.add_poc(vulnerability, response=self.response_hp, lines=[
+            f"Homepage {where} contains: {matched_text}"
+        ])
         
         storage.add_to_storage(
             technology=technology,

@@ -28,6 +28,7 @@ from urllib.parse import urlparse, urljoin
 from helpers.result_storage import storage
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
+from helpers.request_log import request_log
 from ptlibs import ptjsonlib, ptmisclib, ptnethelper
 from ptlibs.ptprinthelper import ptprint
 
@@ -64,6 +65,7 @@ class PLLNG:
 
         # Responses to nonexistent files, fetched only when needed
         self._control_responses = {}
+        self._poc = {"responses": [], "lines": []}
 
     def run(self):
         """
@@ -124,6 +126,11 @@ class PLLNG:
                     for ext_entry in self.extensions:
                         ext = ext_entry["extension"]
                         if abs_url.lower().endswith(f".{ext}"):
+                            request_log.note(f"Match: {abs_url} (linked from the homepage, no request needed)")
+                            self._poc = {
+                                "responses": [self.response_hp],
+                                "lines": [f"The homepage links to {abs_url} (<{tag} {attr}=\"{url}\">)"],
+                            }
                             if self.args.verbose:
                                 ptprint(f"Match: {abs_url}", "ADDITIONS", not self.args.json, indent=4, colortext=True)
                             return ext_entry
@@ -152,9 +159,15 @@ class PLLNG:
                 if resp is None or resp.status_code != 200:
                     continue
                 if self._is_catch_all(resp, base_url, base_path, name, ext):
+                    request_log.note(f"Ignored: {test_url} (same response as for a nonexistent file)")
                     if self.args.verbose:
                         ptprint(f"Ignored: {test_url} (same response as for a nonexistent file)", "ADDITIONS", not self.args.json, indent=4, colortext=True)
                     continue
+                request_log.note(f"Match: {test_url} (differs from the response for a nonexistent file)")
+                self._poc = {
+                    "responses": [resp] + [c for c, _ in self._control_responses.values() if c is not None],
+                    "lines": [f"{name}.{ext} exists: its response differs from the responses for nonexistent files"],
+                }
                 if self.args.verbose:
                     ptprint(f"Match: {test_url}", "ADDITIONS", not self.args.json, indent=4, colortext=True)
                 return ext_entry
@@ -243,6 +256,7 @@ class PLLNG:
             
             probability = result.get("probability", 100)
             storage.add_to_storage(technology=technology, technology_type=category_name, vulnerability=vuln_code, probability=probability, product_id=product_id)
+            request_log.add_poc(vuln_code, responses=self._poc["responses"], lines=self._poc["lines"])
             ptprint(f"Identified language: {display_name}", "VULN", not self.args.json, indent=4, end=" ")
             ptprint(f"({probability}%)", "ADDITIONS", not self.args.json, colortext=True)
         else:

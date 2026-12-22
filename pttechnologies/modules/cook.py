@@ -8,6 +8,7 @@ and platforms based on cookie names and values using predefined patterns.
 import re
 from ptlibs.ptprinthelper import ptprint
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 
@@ -82,18 +83,25 @@ class COOK:
         
         if self.response_hp:
             cookies = self._extract_cookies_from_response(self.response_hp)
-            all_cookies.update(cookies)
+            all_cookies.update(self._with_source(cookies, self.response_hp))
         
         if self.response_404:
             cookies = self._extract_cookies_from_response(self.response_404)
-            all_cookies.update(cookies)
+            all_cookies.update(self._with_source(cookies, self.response_404))
         
         if self.raw_response_400:
             cookies = self._extract_cookies_from_raw_response(self.raw_response_400)
-            all_cookies.update(cookies)
+            all_cookies.update(self._with_source(cookies, self.raw_response_400))
         
         return all_cookies
     
+    @staticmethod
+    def _with_source(cookies, response):
+        """Remember which response set each cookie, for the poc."""
+        for info in cookies.values():
+            info['response'] = response
+        return cookies
+
     def _extract_cookies_from_response(self, response):
         """
         Extract cookies from a standard response object.
@@ -246,6 +254,7 @@ class COOK:
                                 "pattern":    pattern,
                                 "cookie_name":  cookie_name,
                                 "cookie_value": cookie_value,
+                                "cookie_info":  cookie_info,
                             }
                         storage_tracker[product_id]["vuln_codes"].add("PTV-WEB-INFO-TEDEFSIDFRM")
                     break  # only the first (most-specific) value-based match per cookie
@@ -270,6 +279,7 @@ class COOK:
                                     "pattern":    pattern,
                                     "cookie_name":  cookie_name,
                                     "cookie_value": cookie_value,
+                                    "cookie_info":  cookie_info,
                                 }
                             storage_tracker[product_id]["vuln_codes"].add("PTV-WEB-INFO-TEDEFNAME")
                     break  # only the first name-based match per cookie
@@ -360,6 +370,11 @@ class COOK:
         # Merge vuln codes when detected by both name AND value
         # e.g. "PTV-WEB-INFO-TEDEFNAME, PTV-WEB-INFO-TEDEFSIDFRM"
         vuln_code = ", ".join(sorted(track["vuln_codes"]))
+
+        cookie_info = track.get("cookie_info") or {}
+        request_log.add_poc(vuln_code, response=cookie_info.get("response"), lines=[
+            f"Set-Cookie: {cookie_info.get('raw') or cookie_name + '=' + track['cookie_value']}"
+        ])
 
         storage.add_to_storage(
             technology=technology,

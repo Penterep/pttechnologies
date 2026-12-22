@@ -18,6 +18,7 @@ Usage:
 import re
 
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from ptlibs import ptjsonlib, ptmisclib, ptnethelper
@@ -124,6 +125,9 @@ class OSLPT1:
                 display_name = product.get('our_name', 'Windows')
                 category_name = product_manager.get_category_name(product.get('category_id'))
                 storage.add_to_storage(technology=technology_name, technology_type=category_name, vulnerability="PTV-WEB-INFO-OSLNK", product_id=6)
+                request_log.add_poc("PTV-WEB-INFO-OSLNK", responses=[response1, response2], lines=[
+                    "/LPT1 is answered differently than /LPP1: LPT1 is a reserved device name on Windows"
+                ])
                 ptprint(f"Identified OS: {display_name}", "VULN", not self.args.json, indent=4, end=" ")
                 ptprint("(100%)", "ADDITIONS", not self.args.json, colortext=True)
         else:

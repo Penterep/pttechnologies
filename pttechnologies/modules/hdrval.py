@@ -6,6 +6,7 @@ import re
 import uuid
 import ssl
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 
@@ -388,6 +389,7 @@ class HDRVAL:
             'invalid_protocol': self.http_invalid_protocol,
             'invalid_version': self.http_invalid_version,
         }
+        self._all_responses = all_responses
         
         combined_headers = self._combine_all_headers(all_responses)
         
@@ -740,6 +742,9 @@ class HDRVAL:
         else:
             description = f"{header_name}: {tech_name}"
         
+        if version:
+            self._add_poc(header_name, tech_sources)
+
         storage.add_to_storage(
             technology=tech_name,
             version=version,
@@ -750,6 +755,19 @@ class HDRVAL:
             product_id=product_id
         )
     
+    def _add_poc(self, header_name: str, tech_sources: List[str]) -> None:
+        """Quote the first response carrying the header, with the full header value."""
+        for source in tech_sources or []:
+            response = getattr(self, "_all_responses", {}).get(source)
+            if response is None or not hasattr(response, "headers"):
+                continue
+            value = next((v for k, v in dict(response.headers).items() if k.lower() == str(header_name).lower()), None)
+            if value is None:
+                continue
+            header_display = '-'.join(word.capitalize() for word in str(header_name).split('-'))
+            request_log.add_poc("PTV-WEB-INFO-TEHDR", response=response, lines=[f"{header_display}: {value}"])
+            return
+
     def _get_source_description(self, source: str) -> str:
         sc_http = getattr(self.http_resp, 'status_code', 0)
         sc_https = getattr(self.https_resp, 'status_code', 0)

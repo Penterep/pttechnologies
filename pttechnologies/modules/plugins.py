@@ -22,6 +22,7 @@ from urllib.parse import urlparse, urljoin
 from collections import defaultdict
 
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from ptlibs import ptjsonlib, ptmisclib, ptnethelper
@@ -471,6 +472,17 @@ class PLUGINS:
         source_desc = f"{plugin_display_name}"
         if plugin_version:
             source_desc += f" {plugin_version}"
+
+        required = []
+        if dependencies["wordpress_version"]:
+            required.append(f"WordPress {dependencies['wordpress_version']}")
+        if dependencies["php_version"]:
+            required.append(f"PHP {dependencies['php_version']}")
+        required.extend(dependencies["required_plugins"])
+        if required:
+            request_log.add_poc("PTV-WEB-INFO-TECNT", lines=[
+                f"readme.txt of {source_desc} requires: {', '.join(required)}"
+            ])
         
         if dependencies["wordpress_version"]:
             wp_product = self.product_manager.get_product_by_id(70)
@@ -568,6 +580,10 @@ class PLUGINS:
                     version=version if version else None,
                     product_id=product_id
                 )
+                poc_lines = [f"Homepage references {match_text or url}"]
+                if version and version_source:
+                    poc_lines.append(f"Version {version} found in {version_source}")
+                request_log.add_poc("PTV-WEB-INFO-TECNT", response=self.response_hp, lines=poc_lines)
                 
                 if self.args.verbose:
                     match_to_print = match_text if match_text else url

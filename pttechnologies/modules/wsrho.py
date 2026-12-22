@@ -15,6 +15,7 @@ Usage:
 
 from typing import List, Tuple
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 
@@ -74,6 +75,9 @@ class WSRHO:
         if result:
             technology, probability, product_id = result
             self._report(technology, probability, product_id)
+            request_log.add_poc("PTV-WEB-INFO-WSRHO", response=self.raw_response_400, lines=[
+                f"Response header order: {', '.join(order)}"
+            ])
         else:
             ptprint("Web-server could not be identified by header order", "INFO", not self.args.json,indent=4)
 

@@ -42,6 +42,7 @@ from helpers.summary import Summary
 from helpers.helpers import Helpers
 
 from helpers.result_storage import storage
+from helpers.request_log import request_log, attach_to_http_client, INITIAL_SECTION
 
 from _version import __version__
 
@@ -55,8 +56,14 @@ class PtTechnologies:
         self._lock       = threading.Lock()
         self.http_client = HttpClient(args=self.args, ptjsonlib=self.ptjsonlib)
         self.helpers     = Helpers(args=self.args, ptjsonlib=self.ptjsonlib, http_client=self.http_client)
+        request_log.set_default_headers(self.args.headers)
+        attach_to_http_client(self.http_client)
         self.target_ip = self._extract_ip_from_url(args.url)
-        self.stored_responses = self._fetch_initial_responses()
+        request_log.start_section(INITIAL_SECTION)
+        try:
+            self.stored_responses = self._fetch_initial_responses()
+        finally:
+            request_log.end_section()
 
         # Activate ThreadLocalStdout stdout proxy
         self.thread_local_stdout = ThreadLocalStdout(sys.stdout)
@@ -113,6 +120,7 @@ class PtTechnologies:
             if hasattr(module, "run") and callable(module.run):
                 buffer = StringIO()
                 self.thread_local_stdout.set_thread_buffer(buffer)
+                request_log.start_section(module_name, _module_title(module, module_name))
                 try:
                     module.run(
                         args=self.args,
@@ -124,10 +132,12 @@ class PtTechnologies:
 
                 except Exception as e:
                     ptprint(f"{module_name.upper()}: {e}", "ERROR", not self.args.json)
+                    request_log.note(f"Test failed: {type(e).__name__}: {e}")
                     error = e
                 else:
                     error = None
                 finally:
+                    request_log.end_section()
                     self.thread_local_stdout.clear_thread_buffer()
                     with self._lock:
                         ptprint(buffer.getvalue(), "TEXT", not self.args.json, end="\n")
@@ -151,13 +161,17 @@ class PtTechnologies:
         try:
             module = _import_module_from_path(module_name)
             if hasattr(module, "run") and callable(module.run):
-                module.run(
-                    args=self.args,
-                    ptjsonlib=self.ptjsonlib,
-                    helpers=self.helpers,
-                    http_client=self.http_client,
-                    responses=self.stored_responses
-                )
+                request_log.start_section(module_name, _module_title(module, module_name))
+                try:
+                    module.run(
+                        args=self.args,
+                        ptjsonlib=self.ptjsonlib,
+                        helpers=self.helpers,
+                        http_client=self.http_client,
+                        responses=self.stored_responses
+                    )
+                finally:
+                    request_log.end_section()
             else:
                 ptprint(f"Module '{module_name}' does not have 'run' function", "WARNING", not self.args.json)
         except FileNotFoundError:
@@ -337,6 +351,10 @@ def _import_module_from_path(module_name: str) -> ModuleType:
     sys.modules[module_name] = module
     spec.loader.exec_module(module)
     return module
+
+def _module_title(module: ModuleType, module_name: str) -> str:
+    """Test title used in the log, e.g. 'Test presence of documentation files'."""
+    return getattr(module, "__TESTLABEL__", None) or f"Test for {module_name.upper()}"
 
 def _get_all_available_modules() -> list:
     """
