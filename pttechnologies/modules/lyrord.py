@@ -60,6 +60,7 @@ from urllib.parse import urlparse
 from helpers.result_storage import storage
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
+from helpers.request_log import request_log
 from ptlibs.ptprinthelper import ptprint
 
 
@@ -187,6 +188,7 @@ class LYRORD:
         self._probes = self._load_probes()
         self._errpage_patterns = self._load_errpage_patterns()
         self._base_url = args.url.rstrip("/")
+        self._explanations = []
 
     def run(self) -> None:
         ptprint(__TESTLABEL__, "TITLE", not self.args.json, colortext=True)
@@ -629,8 +631,11 @@ class LYRORD:
             finally:
                 sock.close()
 
-            return self._parse_raw_response(data)
-        except Exception:
+            response = self._parse_raw_response(data)
+            request_log.record_socket(raw_request, self._base_url, response)
+            return response
+        except Exception as error:
+            request_log.record_socket(raw_request, self._base_url, error=error)
             return None
 
     @staticmethod
@@ -743,6 +748,13 @@ class LYRORD:
         else:
             ptprint(text, bullet, not self.args.json, indent=indent)
 
+    def _explain(self, text: str) -> None:
+        """A line explaining the verdict: always in the log, on screen only with -vv (grey)."""
+        request_log.note(text.strip())
+        self._explanations.append(text.strip())
+        if self.args.verbose:
+            self._print(text, indent=8, grey=True)
+
     @staticmethod
     def stack_roles(n: int) -> list[str]:
         """Roles for an n-layer stack: PROXY first, WEBSERVER last, WAF in the middle of three."""
@@ -767,6 +779,7 @@ class LYRORD:
         return f"{counts} (of {verdict['answered']} answered)"
 
     def _report(self, verdict: dict, group: str) -> None:
+        self._explanations = []
         status = verdict["status"]
         stack  = verdict["stack"]
         unseen = verdict["unseen"]
@@ -795,35 +808,32 @@ class LYRORD:
                     indent=8,
                 )
 
-        # Everything below explains how the verdict was reached: -vv only, grey.
-        if not self.args.verbose:
-            self._store(verdict, group)
-            return
-
         if verdict.get("derived_from"):
             server, role = verdict["derived_from"]
-            self._print(
+            self._explain(
                 f"Derived: {_name(server)} runs only on {_name(OS_OF_SERVER[server])} "
                 f"and is the {role} layer in the confirmed web server order",
-                indent=8, grey=True,
             )
         elif status == VERDICT_CONFIRMED:
             s = verdict["splits"][0]
             front, back = s["split"]
             header = s.get("header_raw") or _name(front)
-            self._print(
+            self._explain(
                 f"Proof: {s['label']} returned HTTP {s['status']} with header "
                 f"'Server: {header}', but the body is {_name(back)}'s error page",
-                indent=8, grey=True,
             )
         elif status == VERDICT_PROBABLE:
-            self._print(
+            self._explain(
                 "No response proved the order; the technology answering most probes is assumed to be in front",
-                indent=8, grey=True,
             )
 
         if verdict["answered"]:
-            self._print(f"Discriminating probes: {self.format_probe_counts(verdict)}", indent=8, grey=True)
+            self._explain(f"Discriminating probes: {self.format_probe_counts(verdict)}")
+
+        # Everything below explains how the verdict was reached: -vv only, grey.
+        if not self.args.verbose:
+            self._store(verdict, group)
+            return
 
         self._print_observations(verdict["observations"])
         self._store(verdict, group)
@@ -846,6 +856,10 @@ class LYRORD:
                 vulnerability="PTV-WEB-INFO-LYRORD",
                 description=f"{group} layer order: {self.format_stack(verdict['stack'])} [{status}]",
             )
+            request_log.add_poc("PTV-WEB-INFO-LYRORD", lines=[
+                f"{group} layer order ({status}): {self.format_stack(verdict['stack'])}",
+                *self._explanations,
+            ])
 
     def _print_observations(self, observations: list[dict]) -> None:
         if not observations:

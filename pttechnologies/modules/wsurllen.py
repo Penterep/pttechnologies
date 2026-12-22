@@ -21,6 +21,7 @@ from ptlibs.ptprinthelper import ptprint
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from urllib.parse import urljoin
 
 import json
@@ -66,6 +67,7 @@ class WSURLLEN:
         base_url = self.args.url.rstrip("/")
         base_path = getattr(self.args, 'base_path', '') or ''
         statuses = []
+        responses = []
 
         blocked_long_url = False
         for l in self.lengths:
@@ -79,6 +81,7 @@ class WSURLLEN:
 
             try:
                 response = self.helpers.fetch(full_url)
+                responses.append(response)
 
                 if response is None:
                     status = "None"
@@ -117,6 +120,10 @@ class WSURLLEN:
                 probability=probability,
                 product_id=product_id
             )
+            request_log.add_poc("PTV-WEB-INFO-WSURL", responses=responses, lines=[
+                f"Status codes by URL length match {display_name}: "
+                + ", ".join(f"{l}: {s}" for l, s in zip(self.lengths, statuses))
+            ])
         else:
             ptprint("No matching web server identified from URL length behavior", "INFO", not self.args.json, indent=4)
 

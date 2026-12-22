@@ -25,6 +25,7 @@ from ptlibs.ptprinthelper import ptprint
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 
 __TESTLABEL__ = "Test total header length behavior to identify web server"
 
@@ -111,6 +112,7 @@ class HDRLEN:
         base_url = self.args.url.rstrip("/")
         base_path = getattr(self.args, 'base_path', '') or ''
         statuses = []
+        responses = []
 
         # Construct test URL first
         from urllib.parse import urljoin
@@ -150,6 +152,7 @@ class HDRLEN:
                 )
                 status = str(response.status_code)
                 statuses.append(status)
+                responses.append(response)
                 
             except Exception as e:
                 statuses.append("CONN_ERROR")
@@ -174,6 +177,10 @@ class HDRLEN:
                     probability=probability,
                     product_id=product_id
                 )
+                request_log.add_poc("PTV-WEB-INFO-WSRHL", responses=responses, lines=[
+                    f"Status codes by total header length match {display_name}: "
+                    + ", ".join(f"{l}: {s}" for l, s in zip(self.lengths, statuses))
+                ])
         else:
             ptprint("No matching web server identified from header length behavior", "INFO", not self.args.json, indent=4)
 

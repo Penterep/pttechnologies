@@ -21,6 +21,7 @@ import time
 from typing import List, Dict, Any, Optional
 from urllib.parse import urljoin
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from ptlibs.ptprinthelper import ptprint
@@ -193,6 +194,8 @@ class ADMIN:
                     matched_text = f"HTTP {status_code} on {tech_name}-specific path ({path})"
 
                 tech_info = self._build_tech_info(tech_def, full_url, status_code, matched_text)
+                if tech_info:
+                    tech_info['response'] = resp
                 if tech_info and not self._already_detected(tech_def.get('product_id')):
                     self.detected_technologies.append(tech_info)
                     already_detected.add(tech_name)
@@ -285,6 +288,7 @@ class ADMIN:
 
             tech_info = self._build_tech_info(tech_def, url, status_code, matched_text, content=content)
             if tech_info:
+                tech_info['response'] = self.response_admin
                 self.detected_technologies.append(tech_info)
 
     def _already_detected(self, product_id) -> bool:
@@ -398,6 +402,10 @@ class ADMIN:
             description += f" {version}"
         if status_code:
             description += f" [HTTP {status_code}]"
+
+        request_log.add_poc("PTV-WEB-INFO-TEADMIN", response=tech.get('response'), lines=[
+            f"Match: {tech['matched_text']}" if tech.get('matched_text') else None
+        ])
 
         storage.add_to_storage(
             technology=tech_name,

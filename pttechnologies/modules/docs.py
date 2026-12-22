@@ -26,6 +26,7 @@ from urllib.parse import urlparse, urljoin
 from helpers.result_storage import storage
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
+from helpers.request_log import request_log
 from ptlibs import ptjsonlib, ptmisclib, ptnethelper
 from ptlibs.ptprinthelper import ptprint
 
@@ -183,7 +184,7 @@ class DOCS:
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             # Submit all tasks
             future_to_info = {
-                executor.submit(self._check_file_presence, test_url): (test_url, file_name, doc_entry_idx)
+                executor.submit(request_log.propagate(self._check_file_presence), test_url): (test_url, file_name, doc_entry_idx)
                 for test_url, file_name, doc_entry_idx in files_to_test
             }
             
@@ -297,6 +298,9 @@ class DOCS:
                 
                 # Only store technologies with product_id (skip generic ones like HLS, DASH)
                 if product_id:
+                    request_log.add_poc("PTV-WEB-INFO-TEXTXT", response=resp, lines=[
+                        f"{doc_info['file_name']} contains: {tech['matched_text']}" if tech.get('matched_text') else None
+                    ])
                     storage.add_to_storage(
                         technology=technology,
                         technology_type=technology_type,

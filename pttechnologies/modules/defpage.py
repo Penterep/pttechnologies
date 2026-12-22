@@ -22,6 +22,7 @@ import socket
 import ssl
 from urllib.parse import urlparse
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 
@@ -727,9 +728,15 @@ class DEFPAGE:
                     'source_locations': set(),
                     'additional_info': tech.get('additional_info', []),
                     'version_range': tech.get('version_range', {}),
-                    'product_id': tech.get('product_id')
+                    'product_id': tech.get('product_id'),
+                    'poc': []
                 }
             
+            evidence = f"Default page at {tech.get('url', '?')} ({tech.get('access_method', protocol)})"
+            if tech.get('matched_text'):
+                evidence += f" contains: {tech['matched_text']}"
+            if evidence not in tech_summary[key]['poc']:
+                tech_summary[key]['poc'].append(evidence)
             tech_summary[key]['protocols'].append(protocol.upper())
             tech_summary[key]['source_locations'].add(tech.get('source_location', 'content'))
             
@@ -812,6 +819,8 @@ class DEFPAGE:
             description += f" (range: {range_text})"
         
         description += f" (detected from {', '.join(source_locations)})"
+
+        request_log.add_poc("PTV-WEB-INFO-DEFPGWS", lines=tech_info.get('poc', []))
         
         storage.add_to_storage(
             technology=tech_name,

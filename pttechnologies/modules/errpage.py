@@ -20,6 +20,7 @@ Usage:
 import re
 from typing import List, Dict, Any, Optional
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from ptlibs.ptprinthelper import ptprint
@@ -100,6 +101,7 @@ class ERRPAGE:
                 tech['trigger'] = trigger_name
                 tech['status_code'] = getattr(response, 'status_code', getattr(response, 'status', 0))
                 tech['url'] = getattr(response, 'url', self.base_url)
+                tech['response'] = response
                 self.detected_technologies.append(tech)
                         
         except Exception as e:
@@ -360,6 +362,10 @@ class ERRPAGE:
         if status_code:
             description += f" [HTTP {status_code}]"
         
+        request_log.add_poc("PTV-WEB-INFO-TEDEP", response=tech.get('response'), lines=[
+            f"Error page contains: {tech['matched_text']}" if tech.get('matched_text') else None
+        ])
+
         storage.add_to_storage(
             technology=tech_name,
             version=version,

@@ -10,6 +10,7 @@ import re
 from urllib.parse import urljoin
 
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from ptlibs import ptjsonlib, ptmisclib, ptnethelper
@@ -47,6 +48,7 @@ class JSLIB:
 
         self.detected_libraries = []
         self.analyzed_content = {}
+        self._js_responses = {}
 
     def _resolve_wappalyzer_version(self, version_template, value_regex, value):
         """
@@ -199,6 +201,7 @@ class JSLIB:
 
         js_content = resp.text
         self.analyzed_content[js_url] = js_content
+        self._js_responses[js_url] = resp
 
         is_bundle = len(js_content) > 500000
 
@@ -537,6 +540,13 @@ class JSLIB:
                 match_method = lib.get("match_method")
                 match_detail = lib.get("match_detail")
                 
+                detail = f" ({match_detail})" if match_detail else ""
+                request_log.add_poc(
+                    "PTV-WEB-INFO-TECNT",
+                    response=self._js_responses.get(url),
+                    lines=[f"{display_name}{' ' + version if version else ''}: {url} matched by {match_method}{detail}"],
+                )
+
                 storage.add_to_storage(
                     technology=technology,
                     technology_type=category,\

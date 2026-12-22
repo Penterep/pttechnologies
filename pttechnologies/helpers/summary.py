@@ -9,6 +9,7 @@ import json
 import uuid
 import sys
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.products import get_product_manager
 from ptlibs.ptprinthelper import ptprint
 
@@ -430,6 +431,7 @@ class Summary:
                 "status": "finished",
                 "message": "",
                 "results": {
+                    "log": request_log.render(),
                     "nodes": [],
                     "properties": author_props,
                     "vulnerabilities": self._get_vulnerabilities()
@@ -444,6 +446,7 @@ class Summary:
             "status": "finished",
             "message": "",
             "results": {
+                "log": request_log.render(),
                 "nodes": self._create_nodes(),
                 "properties": storage.get_properties(),
                 "vulnerabilities": self._get_vulnerabilities()
@@ -703,11 +706,20 @@ class Summary:
         """
         Get list of vulnerability identifiers for JSON output.
         
+        Each entry carries "poc" (the evidence marked by the tests that
+        reported the code) when there is any.
+
         Returns:
             List of dictionaries containing vulnerability codes.
         """
-        vulns = storage.get_vulnerabilities()
-        return [{"vulnCode": vuln} for vuln in vulns]
+        result = []
+        for vuln in storage.get_vulnerabilities():
+            entry = {"vulnCode": vuln}
+            poc = request_log.get_poc(vuln)
+            if poc:
+                entry["poc"] = poc
+            result.append(entry)
+        return result
     
     def _calculate_probability(self, data, category_name=None):
         """

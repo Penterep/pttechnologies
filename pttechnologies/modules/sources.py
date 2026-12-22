@@ -24,6 +24,7 @@ import time
 from urllib.parse import urlparse, urljoin
 
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from ptlibs import ptjsonlib, ptmisclib, ptnethelper
@@ -288,6 +289,10 @@ class SOURCES:
             status_msg = f"Found: {test_url} [{status_code}]"
             ptprint(status_msg, "ADDITIONS", not self.args.json, indent=4, colortext=True)
         
+        request_log.add_poc("PTV-WEB-INFO-TETDF", response=tech_info.get("response"), lines=[
+            f"{tech_info.get('file_path', test_url)} is present ({status_code}), specific to {display_name}"
+        ])
+
         storage.add_to_storage(
             technology=technology,
             vulnerability="PTV-WEB-INFO-TETDF",

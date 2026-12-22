@@ -20,6 +20,7 @@ import re
 from urllib.parse import urlparse, urlunparse, urljoin
 
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 
@@ -246,6 +247,9 @@ class OSCS:
                     display_name = product.get('our_name', 'Windows')
                     category_name = product_manager.get_category_name(product.get('category_id'))
                     storage.add_to_storage(technology=technology_name, technology_type=category_name, vulnerability="PTV-WEB-INFO-OSSEN", product_id=6)
+                    request_log.add_poc("PTV-WEB-INFO-OSSEN", responses=[r1, r2], lines=[
+                        "Same response for the file name in both letter cases: case-insensitive file system (Windows)"
+                    ])
                     ptprint(f"Identified OS: {display_name}", "VULN", not self.args.json, indent = 4, end=" ")
                     ptprint(f"({probability}%)", "ADDITIONS", not self.args.json, colortext=True)
             else:
@@ -257,6 +261,9 @@ class OSCS:
                     display_name = product.get('our_name', 'Linux')
                     category_name = product_manager.get_category_name(product.get('category_id'))
                     storage.add_to_storage(technology=technology_name, technology_type=category_name, vulnerability="PTV-WEB-INFO-OSSEN", product_id=167)
+                    request_log.add_poc("PTV-WEB-INFO-OSSEN", responses=[r1, r2], lines=[
+                        f"Different response when only the letter case of the file name changes ({r1.status_code} vs {r2.status_code}): case-sensitive file system (Unix/Linux)"
+                    ])
                     ptprint(f"Identified OS: {display_name}", "VULN", not self.args.json, indent = 4, end=" ")
                     ptprint(f"({probability}%)", "ADDITIONS", not self.args.json, colortext=True)
         else:

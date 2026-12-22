@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Set
 from urllib.parse import urlparse
 
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from ptlibs.ptprinthelper import ptprint
 
 
@@ -75,11 +76,13 @@ def analyze(tech_info: Dict[str, Any], args: object, helpers: object) -> Dict[st
     candidates: Set[str] = set(all_versions)
     initial_response     = tech_info.get("response")
     known_hashes: Dict[str, str] = {}
+    evidence: List[tuple] = []
 
     if initial_response:
         h = _hash_response(initial_response)
         if h:
             known_hashes[_INITIAL_FILE] = h
+            evidence.append((initial_response, f"MD5 of {_INITIAL_FILE}: {h}"))
             candidates = _apply_probe(
                 _INITIAL_FILE, h, probe_order, candidates
             )
@@ -104,11 +107,17 @@ def analyze(tech_info: Dict[str, Any], args: object, helpers: object) -> Dict[st
         status = getattr(response, "status_code", None) if response else None
         probe_key = observed_hash if (status == 200 and observed_hash) else "404"
         known_hashes[file_name] = probe_key
+        evidence.append((response, f"MD5 of {file_name}: {observed_hash}" if probe_key != "404" else f"{file_name}: not present"))
 
         prev_size = len(candidates)
         candidates = _apply_probe(file_name, probe_key, probe_order, candidates)
 
     _report_result(tech_info, candidates, rules_db, args)
+
+    if tech_info.get("version"):
+        for response, line in evidence:
+            request_log.add_poc("PTV-WEB-INFO-WSICO", response=response, lines=[line])
+        request_log.add_poc("PTV-WEB-INFO-WSICO", lines=[f"Icon file hashes match Apache {tech_info['version']}"])
 
     return tech_info
 

@@ -17,6 +17,7 @@ Usage:
 import requests
 
 from helpers.result_storage import storage
+from helpers.request_log import request_log
 from helpers.stored_responses import StoredResponses
 from helpers.products import get_product_manager
 from urllib.parse import urljoin
@@ -91,6 +92,9 @@ class WSHT:
                     display_name = product.get('our_name', 'Apache')
                     category_name = product_manager.get_category_name(product.get('category_id'))
                     storage.add_to_storage(technology=technology_name, technology_type=category_name, vulnerability="PTV-WEB-INFO-WSHT", probability=probability, product_id=10)
+                    request_log.add_poc("PTV-WEB-INFO-WSHT", responses=[response1, response2], lines=[
+                        f"/.ht is answered differently ({response2.status_code}) than /.hh ({response1.status_code}): .ht* files are blocked, typical for Apache"
+                    ])
                     ptprint(f"Identified WS: {display_name}", "VULN", not self.args.json, indent=4, end=" ")
                     ptprint(f"({probability}%)", "ADDITIONS", not self.args.json, colortext=True)
             else:
